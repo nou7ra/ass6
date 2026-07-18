@@ -1,0 +1,58 @@
+import userModel from "../../src/models/user.model.js";
+
+
+export const signup = async (req, res) => {
+  try {
+    const { name, email, password, role } = req.body;
+    const existingUser = await userModel.findOne({ where: { email } });
+    if (existingUser) {
+      return res.status(409).json({ message: "Email already exists." });
+    }
+    const user = userModel.build({ name, email, password, role });
+    await user.save();
+    return res.status(201).json({ message: "User added successfully." });
+  } catch (error) {
+    return res.status(400).json({ message: error.message });
+  }
+};
+
+// PUT user
+export const createOrUpdateUser = async (req, res) => {
+  try {
+    const { id } = req.params;
+    let user = await userModel.findByPk(id);
+    if (user) {
+      await user.update(req.body, { validate: false });
+    } else {
+      user = await userModel.create({ id, ...req.body }, { validate: false });
+    }
+    return res.status(200).json({ message: "User created or updated successfully" });
+  } catch (error) {
+    return res.status(400).json({ message: error.message });
+  }
+};
+
+// GET /users/by-email?email=
+export const getUserByEmail = async (req, res) => {
+  try {
+    const { email } = req.query;
+    const user = await userModel.findOne({ where: { email } });
+    if (!user) return res.status(404).json({ message: "no user found" });
+    return res.status(200).json({ user });
+  } catch (error) {
+    return res.status(500).json({ message: error.message });
+  }
+};
+
+// GET /users/:id 
+export const getUserById = async (req, res) => {
+  try {
+    const user = await userModel.findByPk(req.params.id, {
+      attributes: { exclude: ["role"] },
+    });
+    if (!user) return res.status(404).json({ message: "no user found" });
+    return res.status(200).json(user);
+  } catch (error) {
+    return res.status(500).json({ message: error.message });
+  }
+};
